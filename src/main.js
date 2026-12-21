@@ -11,9 +11,14 @@ let live = null;
 
 function auth(msg = '') {
   view(`<h1>DevTaCom</h1><p>Connectez-vous pour retrouver vos bilans.</p><input id="m" type="email" placeholder="E-mail"><input id="p" type="password" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
+  const say = t => { $('[role="alert"]').textContent = t; };
+  const errors = { invalid_credentials: 'E-mail ou mot de passe incorrect.', user_already_exists: 'Ce compte existe déjà : connectez-vous.', weak_password: 'Mot de passe trop faible (6 caractères minimum).', email_not_confirmed: 'Confirmez votre e-mail, puis connectez-vous.' };
   const run = async method => {
-    const { data, error } = await db.auth[method]({ email: $('#m').value, password: $('#p').value });
-    if (error) auth(error.message); else if (data.session) home(); else auth('Confirmez votre e-mail, puis connectez-vous.');
+    const email = $('#m').value.trim(), password = $('#p').value;
+    if (!email || !password) return say('Saisissez votre e-mail et votre mot de passe.');
+    say('Patientez…');
+    const { data, error } = await db.auth[method]({ email, password });
+    if (error) say(errors[error.code] ?? error.message); else if (data.session) home(); else say('Confirmez votre e-mail, puis connectez-vous.');
   };
   $('#in').onclick = () => run('signInWithPassword');
   $('#up').onclick = () => run('signUp');
