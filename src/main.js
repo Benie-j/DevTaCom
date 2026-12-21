@@ -10,7 +10,7 @@ const view = html => { app.innerHTML = html; };
 let live = null;
 
 function auth(msg = '') {
-  view(`<h1>DevTaCom</h1><p>Connectez-vous pour retrouver vos bilans.</p><input id="m" type="email" placeholder="E-mail"><input id="p" type="password" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
+  view(`<div class="voices" aria-hidden="true"><i></i><i></i></div><h1>Trouvez vos mots.</h1><p>Connectez-vous à DevTaCom pour parler à voix haute et retrouver vos bilans.</p><input id="m" type="email" autocomplete="email" aria-label="E-mail" placeholder="E-mail"><input id="p" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
   const say = t => { $('[role="alert"]').textContent = t; };
   const errors = { invalid_credentials: 'E-mail ou mot de passe incorrect.', user_already_exists: 'Ce compte existe déjà : connectez-vous.', weak_password: 'Mot de passe trop faible (6 caractères minimum).', email_not_confirmed: 'Confirmez votre e-mail, puis connectez-vous.' };
   const run = async method => {
@@ -25,7 +25,7 @@ function auth(msg = '') {
 }
 
 async function home(msg = '') {
-  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><button class="go" id="go">Lancer une conversation</button><p role="alert">${esc(msg)}</p><div id="past"></div><button id="out">Se déconnecter</button>`);
+  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><button class="talk" id="go">Lancer une<br>conversation</button><p role="alert">${esc(msg)}</p><div id="past"></div><button class="quiet" id="out">Se déconnecter</button>`);
   $('#go').onclick = start;
   $('#out').onclick = async () => { await db.auth.signOut(); auth(); };
   const past = $('#past');

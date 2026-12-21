@@ -1,11 +1,41 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevTaCom</title>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DevTaCom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1fb,#141831);--ink:light-dark(#1b2150,#e9ecff);--hot:#e8456b}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui}
-main{max-width:34rem;margin:auto;padding:2rem 1.25rem;display:grid;gap:1rem}
-h1{font:700 2.4rem/1.1 Georgia,serif;margin:0}
-input,button{font:inherit;padding:.8rem 1rem;border-radius:2rem;border:1px solid var(--ink);background:none;color:inherit}
-.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
-#orb{width:9rem;height:9rem;margin:1rem auto;border-radius:50%;background:var(--hot);opacity:.35}
-#orb.live{opacity:1}
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ff,#120e2e);--card:light-dark(#fff,#1e1945);--ink:light-dark(#1d1747,#f0edff);--soft:light-dark(#5d5886,#b3addb);--violet:#5b3df5;--coral:#ff5a6e;--sun:#ffb83d;--display:'Bricolage Grotesque',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:30rem;min-height:100dvh;margin:auto;padding:calc(1.5rem + env(safe-area-inset-top)) 1.4rem calc(1.5rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.85rem}
+h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.025em;margin:0}
+h1{font-size:clamp(2.5rem,12vw,3.4rem);line-height:.98}
+h2{font-size:1.35rem}
+p{margin:0;color:var(--soft)}
+input,button{font:inherit;min-height:3.5rem;padding:0 1.25rem;border-radius:1.1rem;border:2px solid transparent;color:var(--ink)}
+input{background:var(--card)}
+button{background:none;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.go{background:var(--violet);color:#fff}
+[role=alert]:not(:empty){background:color-mix(in srgb,var(--coral) 16%,transparent);color:var(--ink);padding:.8rem 1rem;border-radius:1rem}
+.voices{position:relative;height:9rem;margin-bottom:.5rem}
+.voices i{position:absolute;width:8.5rem;height:8.5rem}
+.voices i:first-child{left:0;background:var(--violet);border-radius:50% 50% 50% 12%}
+.voices i:last-child{left:5.5rem;top:.5rem;background:var(--coral);border-radius:50% 50% 12% 50%;mix-blend-mode:hard-light;opacity:.9}
+.talk,#orb{width:min(17rem,72vw);aspect-ratio:1;margin:1.5rem auto;flex:none;border:0;border-radius:58% 42% 52% 48%/48% 55% 45% 52%;background:radial-gradient(circle at 30% 28%,var(--sun),var(--coral) 42%,var(--violet) 78%);box-shadow:0 1.5rem 4rem -1rem var(--violet)}
+.talk{color:#fff;font:800 1.9rem/1.05 var(--display);text-shadow:0 2px 12px #1d174799}
+.talk,#orb.live{animation:morph 7s ease-in-out infinite alternate}
+#orb{filter:saturate(.3);opacity:.6}
+#orb.live{filter:none;opacity:1;animation-duration:3s}
+@keyframes morph{50%{border-radius:42% 58% 40% 60%/55% 42% 58% 45%}to{border-radius:50% 50% 62% 38%/42% 60% 40% 58%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#state{text-align:center;font:500 1.4rem var(--display);color:var(--ink)}
+details{background:var(--card);border-radius:1.1rem;padding:1rem 1.25rem}
+#past{display:flex;flex-direction:column;gap:.5rem}
+#past button{background:var(--card);text-align:left;border-left:.5rem solid var(--coral)}
+.quiet{color:var(--soft);margin-top:auto}
+section{background:var(--card);border-radius:1.4rem;padding:1.25rem}
+section h2{margin-bottom:.4rem}
+section p{color:var(--ink)}
+section:first-of-type{background:var(--violet);color:#fff}
+section:first-of-type p{color:#fff}
 </style><main id="app"></main><audio id="voice" autoplay></audio><script type="module" src="/src/main.js"></script></html>
