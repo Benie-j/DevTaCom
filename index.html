@@ -69,4 +69,7 @@ section:nth-of-type(3){border-left:.5rem solid var(--sun)}
 .picks button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
 main>h2{text-align:center}
 .stage{padding:1.2rem 0}
+#arena{position:relative;height:11rem}
+#bulle{position:absolute;width:3.5rem;min-height:3.5rem;padding:0;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--sun),var(--coral),var(--violet))}
+.toast{position:fixed;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));background:var(--lime);color:var(--bg);z-index:9}
 </style><main id="app"></main><audio id="voice" autoplay></audio><script type="module" src="/src/main.js"></script></html>

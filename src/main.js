@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI, InteractionWebRTCTransport } from '@google/genai';
+import { createStore, notify } from './bilans.js';
+import { salle } from './attente.js';
 
 const db = createClient('https://eteqrpogcbfmegcjsntx.supabase.co', 'sb_publishable_00MtuFJ0icSpfNO_MN3idg_uh_Cb2G-');
 const app = document.querySelector('#app');
@@ -8,6 +10,8 @@ const $ = s => app.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const view = html => { app.innerHTML = html; };
 let live = null;
+let attendu = null;
+const store = createStore(db, ready);
 let choix = 0;
 // [titre, consigne envoyée à l'interlocuteur au démarrage]
 const situations = [
@@ -41,16 +45,41 @@ async function home(msg = '') {
     picks.forEach(x => x.setAttribute('aria-pressed', x === b));
   });
   $('#out').onclick = async () => { await db.auth.signOut(); auth(); };
-  const past = $('#past');
-  const { data, error } = await db.from('conversations').select('created_at,report,transcript').order('created_at', { ascending: false }).limit(20);
-  if (error) past.textContent = 'Historique indisponible.';
-  else if ($('#count')) $('#count').innerHTML = data.length ? `<b>${data.length}</b><span>${data.length > 1 ? 'bilans à relire' : 'bilan à relire'}</span>` : '<p>Votre premier bilan apparaîtra ici.</p>';
-  for (const row of data ?? []) {
+  await liste();
+  await store.sync();
+  await liste();
+}
+
+async function liste() {
+  const rows = await store.rows(), past = $('#past');
+  if (!past) return;
+  $('#count').innerHTML = rows.length ? `<b>${rows.length}</b><span>${rows.length > 1 ? 'bilans' : 'bilan'}</span>` : '<p>Votre premier bilan apparaîtra ici.</p>';
+  past.replaceChildren(...rows.map(row => {
     const b = document.createElement('button');
-    b.textContent = 'Bilan du ' + new Date(row.created_at).toLocaleString('fr', { dateStyle: 'long', timeStyle: 'short' });
-    b.onclick = () => report(row.report);
-    past.append(b);
-  }
+    const note = { pending: ' (en préparation)', error: ' (échec, relancer)' }[row.status] ?? '';
+    b.textContent = 'Bilan du ' + new Date(row.created_at).toLocaleString('fr', { dateStyle: 'long', timeStyle: 'short' }) + note;
+    b.onclick = () => ouvrir(row);
+    return b;
+  }));
+}
+
+function ouvrir(row) {
+  if (row.status === 'done') return report(row.report);
+  if (row.status === 'error') store.retry(row.id);
+  attendre(row.id);
+}
+
+function ready(row) {
+  const ok = row.status === 'done';
+  const text = ok ? 'Votre bilan est prêt.' : 'Le bilan a échoué. Touchez-le dans la liste pour relancer.';
+  notify(text);
+  if (attendu === row.id && $('#arena')) return ok ? report(row.report) : home(text);
+  liste();
+  const t = document.createElement('button');
+  t.className = 'toast'; t.textContent = text;
+  t.onclick = () => { t.remove(); if (!live) ouvrir(row); };
+  document.body.append(t);
+  setTimeout(() => t.remove(), 10000);
 }
 
 async function start() {
@@ -139,13 +168,17 @@ async function end(s) {
   analyse(turns);
 }
 
-async function analyse(transcript) {
-  view('<h1>Bilan en préparation…</h1><p>Quelques secondes, le temps de relire vos échanges.</p><div id="orb"></div>');
-  const { data, error } = await db.functions.invoke('generate-report', { body: { transcript } });
-  if (!error) return report(data.report);
-  view('<h1>Bilan indisponible</h1><button class="go" id="re">Réessayer</button><button id="h">Abandonner</button>');
-  $('#re').onclick = () => analyse(transcript);
+function attendre(id) {
+  attendu = id;
+  view('<h1>Bilan en préparation…</h1><p>Vous pouvez fermer l’application : il se prépare sur le serveur.</p><div id="jeux"></div><button class="quiet" id="h">Retour à l’accueil</button>');
+  salle($('#jeux'));
   $('#h').onclick = () => home();
+}
+
+function analyse(transcript) {
+  const id = crypto.randomUUID();
+  attendre(id);
+  store.add(id, transcript);
 }
 
 const titles = { resume: 'En bref', points_forts: 'Points forts', priorites: 'À travailler en priorité', clarte: 'Clarté', formulation: 'Formulation', vocabulaire: 'Vocabulaire', organisation: 'Organisation des idées', arguments: 'Arguments', ecoute: 'Écoute et objections', digressions: 'Digressions' };
