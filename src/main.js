@@ -8,6 +8,14 @@ const $ = s => app.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const view = html => { app.innerHTML = html; };
 let live = null;
+let choix = 0;
+// [titre, consigne envoyée à l'interlocuteur au démarrage]
+const situations = [
+  ['Discussion libre', ''],
+  ['Entretien d’embauche', 'Joue un recruteur qui me fait passer un entretien. Demande-moi d’abord quel poste je vise.'],
+  ['Négocier un prix', 'Joue un vendeur au marché. Annonce un article et un prix en francs CFA, puis défends ton prix pendant que je négocie.'],
+  ['Défendre une idée', 'Demande-moi quelle idée je veux défendre, puis oppose-moi des objections sérieuses, une à la fois.'],
+];
 
 function auth(msg = '') {
   view(`<div class="wave" aria-hidden="true">${[2,5,1,7,3,6,4,8,2].map(n => `<i style="--n:${n}"></i>`).join('')}</div><h1>Trouvez vos mots.</h1><p>Connectez-vous à DevTaCom pour parler à voix haute et retrouver vos bilans.</p><input id="m" type="email" autocomplete="email" aria-label="E-mail" placeholder="E-mail"><input id="p" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
@@ -25,8 +33,13 @@ function auth(msg = '') {
 }
 
 async function home(msg = '') {
-  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><div class="stage"><button class="talk" id="go">Lancer une<br>conversation</button></div><p role="alert">${esc(msg)}</p><div class="count" id="count"></div><div id="past"></div><button class="quiet" id="out">Se déconnecter</button>`);
+  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><div class="picks" role="group" aria-label="Choisissez une situation">${situations.map(([t], i) => `<button data-i="${i}" aria-pressed="${i === choix}">${t}</button>`).join('')}</div><div class="stage"><button class="talk" id="go">Lancer une<br>conversation</button></div><p role="alert">${esc(msg)}</p><div class="count" id="count"></div><div id="past"></div><button class="quiet" id="out">Se déconnecter</button>`);
   $('#go').onclick = start;
+  const picks = app.querySelectorAll('.picks button');
+  picks.forEach(b => b.onclick = () => {
+    choix = Number(b.dataset.i);
+    picks.forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
   $('#out').onclick = async () => { await db.auth.signOut(); auth(); };
   const past = $('#past');
   const { data, error } = await db.from('conversations').select('created_at,report,transcript').order('created_at', { ascending: false }).limit(20);
@@ -41,7 +54,7 @@ async function home(msg = '') {
 }
 
 async function start() {
-  view(`<div class="stage"><div id="orb"></div></div><p id="state" role="status">Connexion…</p><button id="mute" disabled>Couper le micro</button><button class="go" id="end">Terminer</button><details><summary>Transcription</summary><div id="log"></div></details>`);
+  view(`<div class="stage"><div id="orb"></div></div><h2>${situations[choix][0]}</h2><p id="state" role="status">Connexion…</p><button id="mute" disabled>Couper le micro</button><button class="go" id="end">Terminer</button><details><summary>Transcription</summary><div id="log"></div></details>`);
   const s = live = { turns: new Map(), muted: false };
   const state = t => { if (live === s) $('#state').textContent = t; };
   $('#end').onclick = () => end(s);
@@ -62,7 +75,7 @@ async function start() {
       s.muted = !s.muted; s.session.transport.setAudioEnabled(!s.muted);
       $('#mute').textContent = s.muted ? 'Réactiver le micro' : 'Couper le micro';
     };
-    await s.session.send('Engage la conversation.');
+    await s.session.send(situations[choix][1] ? `Situation d’entraînement choisie. ${situations[choix][1]} Reste dans ce rôle, parle simplement et commence maintenant.` : 'Engage la conversation.');
     let again = true;
     while (again && live === s) {
       again = false;
