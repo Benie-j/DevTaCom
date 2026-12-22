@@ -24,8 +24,10 @@ button:disabled{opacity:.4}
 .talk,#orb{width:min(17rem,72vw);aspect-ratio:1;margin:1.5rem auto;flex:none;border:0;border-radius:58% 42% 52% 48%/48% 55% 45% 52%;background:radial-gradient(circle at 30% 28%,var(--sun),var(--coral) 42%,var(--violet) 78%);box-shadow:0 1.5rem 4rem -1rem var(--violet)}
 .talk{color:#fff;font:800 1.9rem/1.05 var(--display);text-shadow:0 2px 12px #1d174799}
 .talk,#orb.live{animation:morph 7s ease-in-out infinite alternate}
-#orb{filter:saturate(.3);opacity:.6}
-#orb.live{filter:none;opacity:1;animation-duration:3s}
+:root:has(#orb){color-scheme:dark}
+#orb{filter:saturate(.75);animation:morph 3s ease-in-out infinite alternate}
+#end{background:var(--coral);color:#1d1747}
+#orb.live{filter:none;animation-duration:5s}
 @keyframes morph{50%{border-radius:42% 58% 40% 60%/55% 42% 58% 45%}to{border-radius:50% 50% 62% 38%/42% 60% 40% 58%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #state{text-align:center;font:500 1.4rem var(--display);color:var(--ink)}

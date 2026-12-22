@@ -33,7 +33,7 @@ async function home(msg = '') {
   if (error) past.textContent = 'Historique indisponible.';
   else for (const row of data) {
     const b = document.createElement('button');
-    b.textContent = 'Bilan du ' + new Date(row.created_at).toLocaleString('fr');
+    b.textContent = 'Bilan du ' + new Date(row.created_at).toLocaleString('fr', { dateStyle: 'long', timeStyle: 'short' });
     b.onclick = () => report(row.report);
     past.append(b);
   }
@@ -105,7 +105,7 @@ async function end(s) {
 }
 
 async function analyse(transcript) {
-  view('<h1>Bilan en préparation…</h1>');
+  view('<h1>Bilan en préparation…</h1><p>Quelques secondes, le temps de relire vos échanges.</p><div id="orb"></div>');
   const { data, error } = await db.functions.invoke('generate-report', { body: { transcript } });
   if (!error) return report(data.report);
   view('<h1>Bilan indisponible</h1><button class="go" id="re">Réessayer</button><button id="h">Abandonner</button>');
