@@ -40,4 +40,28 @@ section h2{margin-bottom:.4rem}
 section p{color:var(--ink)}
 section:first-of-type{background:var(--violet);color:#fff}
 section:first-of-type p{color:#fff}
+/* Scène */
+:root{color-scheme:dark;--bg:#0d0829;--card:#ffffff12;--ink:#f7f3ff;--soft:#b9b0e6;--lime:#d8ff5e}
+:root,body{background:var(--bg)}
+body{background:radial-gradient(90% 45% at 100% 0,#ff5a6e66,transparent),radial-gradient(100% 55% at 0 35%,#5b3df599,transparent),var(--bg);min-height:100dvh}
+h1{font-size:clamp(3rem,15vw,4.2rem);line-height:.9;letter-spacing:-.045em}
+input,#past button,details,section{border:1px solid #ffffff1f;backdrop-filter:blur(14px)}
+.go{background:var(--lime);color:var(--bg);border-radius:4rem;font-weight:800}
+.wave{display:flex;align-items:center;gap:.4rem;height:8rem}
+.wave i{flex:1;height:100%;border-radius:1rem;background:linear-gradient(var(--sun),var(--coral),var(--violet));animation:eq 1.6s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.23s)}
+@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.stage{position:relative;display:grid;place-items:center;padding:1.6rem 0;isolation:isolate}
+.stage .talk,.stage #orb{grid-area:1/1;margin:0;width:min(15rem,64vw)}
+.stage:before,.stage:after{content:"";grid-area:1/1;width:min(19rem,82vw);aspect-ratio:1;border:1px solid #ffffff40;border-radius:50%;z-index:-1;animation:ring 3.6s ease-out infinite}
+.stage:after{animation-delay:-1.8s}
+@keyframes ring{from{transform:scale(.75);opacity:1}to{transform:scale(1.15);opacity:0}}
+#orb{scale:calc(1 + var(--lvl,0)*.3);transition:scale .08s}
+.count{display:flex;align-items:baseline;gap:.6rem;margin-top:.5rem}
+.count b{font:800 3.5rem/1 var(--display);color:var(--lime)}
+#past button{padding:.9rem 1.25rem;border-left:.5rem solid var(--coral)}
+#past button:nth-child(3n+2){border-left-color:var(--sun)}
+#past button:nth-child(3n){border-left-color:var(--lime)}
+section:first-of-type{background:linear-gradient(135deg,var(--violet),var(--coral));font-size:1.2rem}
+section:nth-of-type(2){border-left:.5rem solid var(--lime)}
+section:nth-of-type(3){border-left:.5rem solid var(--sun)}
 </style><main id="app"></main><audio id="voice" autoplay></audio><script type="module" src="/src/main.js"></script></html>

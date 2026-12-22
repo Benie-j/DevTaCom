@@ -10,7 +10,7 @@ const view = html => { app.innerHTML = html; };
 let live = null;
 
 function auth(msg = '') {
-  view(`<div class="voices" aria-hidden="true"><i></i><i></i></div><h1>Trouvez vos mots.</h1><p>Connectez-vous à DevTaCom pour parler à voix haute et retrouver vos bilans.</p><input id="m" type="email" autocomplete="email" aria-label="E-mail" placeholder="E-mail"><input id="p" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
+  view(`<div class="wave" aria-hidden="true">${[2,5,1,7,3,6,4,8,2].map(n => `<i style="--n:${n}"></i>`).join('')}</div><h1>Trouvez vos mots.</h1><p>Connectez-vous à DevTaCom pour parler à voix haute et retrouver vos bilans.</p><input id="m" type="email" autocomplete="email" aria-label="E-mail" placeholder="E-mail"><input id="p" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe"><button class="go" id="in">Se connecter</button><button id="up">Créer un compte</button><p role="alert">${esc(msg)}</p>`);
   const say = t => { $('[role="alert"]').textContent = t; };
   const errors = { invalid_credentials: 'E-mail ou mot de passe incorrect.', user_already_exists: 'Ce compte existe déjà : connectez-vous.', weak_password: 'Mot de passe trop faible (6 caractères minimum).', email_not_confirmed: 'Confirmez votre e-mail, puis connectez-vous.' };
   const run = async method => {
@@ -25,13 +25,14 @@ function auth(msg = '') {
 }
 
 async function home(msg = '') {
-  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><button class="talk" id="go">Lancer une<br>conversation</button><p role="alert">${esc(msg)}</p><div id="past"></div><button class="quiet" id="out">Se déconnecter</button>`);
+  view(`<h1>Parlez, et progressez.</h1><p>Une vraie conversation à voix haute, puis un bilan.</p><div class="stage"><button class="talk" id="go">Lancer une<br>conversation</button></div><p role="alert">${esc(msg)}</p><div class="count" id="count"></div><div id="past"></div><button class="quiet" id="out">Se déconnecter</button>`);
   $('#go').onclick = start;
   $('#out').onclick = async () => { await db.auth.signOut(); auth(); };
   const past = $('#past');
   const { data, error } = await db.from('conversations').select('created_at,report,transcript').order('created_at', { ascending: false }).limit(20);
   if (error) past.textContent = 'Historique indisponible.';
-  else for (const row of data) {
+  else if ($('#count')) $('#count').innerHTML = data.length ? `<b>${data.length}</b><span>${data.length > 1 ? 'bilans à relire' : 'bilan à relire'}</span>` : '<p>Votre premier bilan apparaîtra ici.</p>';
+  for (const row of data ?? []) {
     const b = document.createElement('button');
     b.textContent = 'Bilan du ' + new Date(row.created_at).toLocaleString('fr', { dateStyle: 'long', timeStyle: 'short' });
     b.onclick = () => report(row.report);
@@ -40,12 +41,13 @@ async function home(msg = '') {
 }
 
 async function start() {
-  view(`<div id="orb"></div><p id="state" role="status">Connexion…</p><button id="mute" disabled>Couper le micro</button><button class="go" id="end">Terminer</button><details><summary>Transcription</summary><div id="log"></div></details>`);
+  view(`<div class="stage"><div id="orb"></div></div><p id="state" role="status">Connexion…</p><button id="mute" disabled>Couper le micro</button><button class="go" id="end">Terminer</button><details><summary>Transcription</summary><div id="log"></div></details>`);
   const s = live = { turns: new Map(), muted: false };
   const state = t => { if (live === s) $('#state').textContent = t; };
   $('#end').onclick = () => end(s);
   try {
     s.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    pulse(s);
     const { data, error } = await db.functions.invoke('create-live-session', { method: 'POST' });
     if (error) throw error;
     if (live !== s) return stop(s);
@@ -87,13 +89,33 @@ async function start() {
   }
 }
 
+// La forme grossit avec le volume du micro.
+function pulse(s) {
+  try {
+    const audio = s.audio = new AudioContext(), meter = audio.createAnalyser();
+    audio.createMediaStreamSource(s.stream).connect(meter);
+    const wave = new Uint8Array(meter.fftSize);
+    const draw = () => {
+      const orb = $('#orb');
+      if (!orb || audio.state === 'closed') return;
+      meter.getByteTimeDomainData(wave);
+      const peak = s.muted ? 0 : Math.max(...wave.map(v => Math.abs(v - 128))) / 128;
+      orb.style.setProperty('--lvl', Math.min(1, peak * 2));
+      requestAnimationFrame(draw);
+    };
+    draw();
+  } catch (e) { console.warn(e); }
+}
+
 function stop(s) {
+  s.audio?.close().catch(() => {});
+  s.audio = null;
   s.stream?.getTracks().forEach(t => t.stop());
   s.session?.detach();
 }
 
 async function end(s) {
-  s.ending = true; $('#end').disabled = true;
+  s.ending = true; $('#end').disabled = true; $('#orb').className = '';
   s.stream?.getTracks().forEach(t => t.stop());
   try {
     if (s.session) await Promise.race([new Promise((ok, ko) => { s.done = ok; Promise.resolve(s.session.complete()).catch(ko); }), new Promise(ok => setTimeout(ok, 4000))]);
